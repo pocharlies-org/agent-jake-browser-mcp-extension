@@ -27,6 +27,8 @@ export const STORAGE_KEYS = {
   pairCode: 'ajb.pairCode',
   /** 'legacy' (default, unchanged wire) | 'negotiated' (hello + version/catalog check, no fallback). */
   wireMode: 'ajb.wireMode',
+  /** Human-readable Chrome profile name declared by the user (INFRA-1726); chrome.storage.local is per-profile. */
+  profileName: 'ajb.profileName',
 } as const;
 
 export type WireMode = 'legacy' | 'negotiated';
@@ -47,6 +49,8 @@ export interface RuntimeServerConfig extends ParsedServerUrl {
   connectionId: string;
   /** Which wire this install speaks. Existing installs stay `legacy` until explicitly switched. */
   wireMode: WireMode;
+  /** Chrome profile name declared for this profile ('' when none) — sent as the handshake `label` (INFRA-1726). */
+  profileName: string;
   /** Where host/port/path came from. */
   source: ServerConfigSource;
   /** True when host/port/path come from ajb.serverUrl (source === 'manual'). */
@@ -170,7 +174,12 @@ export async function ensureConnectionId(): Promise<string> {
  * (an explicitly stored empty string clears the token for open-LAN setups).
  */
 export async function getEffectiveConfig(): Promise<RuntimeServerConfig> {
-  const stored = await storageGet([STORAGE_KEYS.serverUrl, STORAGE_KEYS.token, STORAGE_KEYS.wireMode]);
+  const stored = await storageGet([
+    STORAGE_KEYS.serverUrl,
+    STORAGE_KEYS.token,
+    STORAGE_KEYS.wireMode,
+    STORAGE_KEYS.profileName,
+  ]);
   const rawUrl = typeof stored[STORAGE_KEYS.serverUrl] === 'string'
     ? (stored[STORAGE_KEYS.serverUrl] as string)
     : '';
@@ -209,6 +218,9 @@ export async function getEffectiveConfig(): Promise<RuntimeServerConfig> {
     token,
     connectionId,
     wireMode: stored[STORAGE_KEYS.wireMode] === 'negotiated' ? 'negotiated' : 'legacy',
+    profileName: typeof stored[STORAGE_KEYS.profileName] === 'string'
+      ? (stored[STORAGE_KEYS.profileName] as string).trim()
+      : '',
     source,
     fromStorage: source === 'manual',
   };
@@ -279,6 +291,7 @@ export function buildWsUrl(cfg: RuntimeServerConfig): string {
   const params = new URLSearchParams();
   if (cfg.token) params.set('token', cfg.token);
   params.set('connectionId', cfg.connectionId);
+  if (cfg.profileName) params.set('label', cfg.profileName);
   return `${cfg.scheme}://${cfg.hostname}${portSuffix}${cfg.path}?${params.toString()}`;
 }
 

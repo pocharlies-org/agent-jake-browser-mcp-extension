@@ -561,8 +561,8 @@ export class TabManager {
    * `active: false` would jump the window to the new tab and steal the user's
    * view. Pass `active: true` only when the user is meant to see it.
    */
-  async createTab(url: string, connect = true, active = false): Promise<TabInfo> {
-    const tab = await this.createTabInWindow(url, active);
+  async createTab(url: string, connect = true, active = false, windowId?: number): Promise<TabInfo> {
+    const tab = await this.createTabInWindow(url, active, windowId);
 
     if (connect && tab.id) {
       // Wait for tab to finish loading
@@ -575,6 +575,7 @@ export class TabManager {
       url: tab.url || url,
       title: tab.title || '',
       active: tab.active,
+      windowId: tab.windowId,
       connected: connect && tab.id === this.connectedTabId,
     };
   }
@@ -586,7 +587,13 @@ export class TabManager {
    * the call fails («No current window») and nothing can open a page. Then the extension
    * creates its own window, unfocused, the only way `chrome.windows` allows.
    */
-  private async createTabInWindow(url: string, active: boolean): Promise<chrome.tabs.Tab> {
+  private async createTabInWindow(url: string, active: boolean, windowId?: number): Promise<chrome.tabs.Tab> {
+    if (windowId !== undefined) {
+      // INFRA-1726: an explicit window must exist before anything is created — Chrome
+      // would otherwise silently place the tab wherever it likes.
+      await chrome.windows.get(windowId);
+      return chrome.tabs.create({ windowId, url, active });
+    }
     const windows = await chrome.windows.getAll({ windowTypes: ['normal'] });
     const window = windows.find((w) => w.focused) ?? windows[0];
     if (window?.id) {

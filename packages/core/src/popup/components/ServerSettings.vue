@@ -74,6 +74,24 @@ const sourceLabel = computed(() => {
       </span>
     </div>
 
+    <div class="field">
+      <label class="field-label" for="server-profile">Perfil de Chrome</label>
+      <input
+        id="server-profile"
+        v-model="server.profileNameInput"
+        class="field-input"
+        type="text"
+        spellcheck="false"
+        autocomplete="off"
+        maxlength="64"
+        placeholder="p. ej. CloudBlue"
+        @input="server.markDraftTouched()"
+      >
+      <span class="field-hint">
+        Nombre con el que este perfil se identifica ante el servidor. Vacío = sin nombre.
+      </span>
+    </div>
+
     <div v-if="server.error" class="panel-error">{{ server.error }}</div>
 
     <div class="actions">

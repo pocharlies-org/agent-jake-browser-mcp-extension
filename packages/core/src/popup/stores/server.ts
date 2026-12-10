@@ -23,6 +23,7 @@ export const useServerStore = defineStore('server', () => {
   const info = ref<ServerConfigInfo | null>(null);
   const serverUrlInput = ref('');
   const tokenInput = ref('');
+  const profileNameInput = ref('');
   const saving = ref(false);
   const pairingLoading = ref(false);
   const error = ref<string | null>(null);
@@ -43,6 +44,7 @@ export const useServerStore = defineStore('server', () => {
     if (!draftTouched || force) {
       serverUrlInput.value = info.value.storedServerUrl;
       tokenInput.value = info.value.storedToken;
+      profileNameInput.value = info.value.storedProfileName;
     }
   }
 
@@ -70,6 +72,7 @@ export const useServerStore = defineStore('server', () => {
       const result = await sendMessage<SaveResult>('saveServerConfig', {
         serverUrl: serverUrlInput.value,
         token: tokenInput.value,
+        profileName: profileNameInput.value,
       });
       if (result && result.success === false) {
         error.value = result.error || 'No se pudo guardar';
@@ -123,6 +126,7 @@ export const useServerStore = defineStore('server', () => {
     info,
     serverUrlInput,
     tokenInput,
+    profileNameInput,
     saving,
     pairingLoading,
     error,

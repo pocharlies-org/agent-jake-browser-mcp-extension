@@ -52,3 +52,24 @@ describe('browser_close_tab', () => {
     expect(closeTab).not.toHaveBeenCalled();
   });
 });
+
+describe('browser_new_tab window target (INFRA-1726)', () => {
+  it('passes the requested window to the manager', async () => {
+    const createTab = vi.fn(async () => ({ id: 7, url: 'https://x.test/', title: '', active: false, connected: false, windowId: 42 }));
+    const ctx = { tabManager: { createTab } } as unknown as HandlerContext;
+
+    const answer = await createTabHandlers(ctx).browser_new_tab({ url: 'https://x.test/', windowId: 42 });
+
+    expect(createTab).toHaveBeenCalledWith('https://x.test/', true, false, 42);
+    expect(answer).toEqual({ tab: { id: 7, url: 'https://x.test/', title: '', active: false, connected: false, windowId: 42 } });
+  });
+
+  it('without a windowId the manager decides, as before', async () => {
+    const createTab = vi.fn(async () => ({ id: 7, url: 'https://x.test/', title: '', active: false, connected: false, windowId: 1 }));
+    const ctx = { tabManager: { createTab } } as unknown as HandlerContext;
+
+    await createTabHandlers(ctx).browser_new_tab({ url: 'https://x.test/' });
+
+    expect(createTab).toHaveBeenCalledWith('https://x.test/', true, false, undefined);
+  });
+});

@@ -7,8 +7,8 @@ import type { HandlerContext, HandlerMap } from './types';
 export function createTabHandlers(ctx: HandlerContext): HandlerMap {
   return {
     browser_new_tab: async (payload) => {
-      const { url, switchTo } = schemas.browser_new_tab.parse(payload);
-      const tabInfo = await ctx.tabManager.createTab(url, true, switchTo);
+      const { url, switchTo, windowId } = schemas.browser_new_tab.parse(payload);
+      const tabInfo = await ctx.tabManager.createTab(url, true, switchTo, windowId);
       return { tab: tabInfo };
     },
 

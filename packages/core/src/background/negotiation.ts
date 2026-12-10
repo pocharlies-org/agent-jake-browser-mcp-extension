@@ -38,6 +38,8 @@ export function buildHello(input: {
   installationId: string;
   profileEpoch: string;
   platform: string;
+  /** Chrome profile name declared by the user (INFRA-1726); omitted when empty. */
+  profileName?: string;
 }): ClientHello {
   return {
     type: 'hello',
@@ -49,6 +51,7 @@ export function buildHello(input: {
     profileEpoch: clampIdentifier(input.profileEpoch, 'unknown'),
     platform: clampIdentifier(input.platform, 'unknown'),
     capabilities: [],
+    ...(input.profileName ? { profileName: clampIdentifier(input.profileName, '') } : {}),
   };
 }
 

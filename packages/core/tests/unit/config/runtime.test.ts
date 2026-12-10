@@ -279,6 +279,17 @@ describe('buildWsUrl / httpOrigin', () => {
     expect(url).toContain('connectionId=cid-123');
   });
 
+  it('INFRA-1726: the declared Chrome profile travels as the handshake label', async () => {
+    const { getEffectiveConfig, buildWsUrl, STORAGE_KEYS } = await loadRuntime();
+    store[STORAGE_KEYS.serverUrl] = 'wss://x.example';
+    store[STORAGE_KEYS.token] = '';
+    store[STORAGE_KEYS.connectionId] = 'cid-p';
+    store[STORAGE_KEYS.profileName] = 'CloudBlue';
+    const cfg = await getEffectiveConfig();
+    expect(cfg.profileName).toBe('CloudBlue');
+    expect(buildWsUrl(cfg)).toContain('label=CloudBlue');
+  });
+
   it('omits the token param when there is no token but keeps connectionId', async () => {
     const { getEffectiveConfig, buildWsUrl, STORAGE_KEYS } = await loadRuntime();
     store[STORAGE_KEYS.token] = '';

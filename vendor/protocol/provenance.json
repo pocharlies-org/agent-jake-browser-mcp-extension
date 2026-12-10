@@ -2,11 +2,11 @@
   "package": "@agent-jake-browser/protocol",
   "version": "0.1.0",
   "sourceRepo": "pocharlies-org/agent-jake-browser-mcp-server",
-  "sourceSha": "ad9b39e0c0b53319332cb0a5711a9c65092431f8",
+  "sourceSha": "a859c28cba48c9cb4a78fdf6a81f76d06cd46cbb",
   "sourceLockfileSha256": "a6276ed26e6ea22d165fca358e8f1b8a1d1c39c3ab2ecbab240c10c203667289",
   "toolchain": {
-    "node": "v22.23.4",
-    "npm": "10.9.9",
+    "node": "v24.22.3",
+    "npm": "12.2.3",
     "tsup": "8.5.1",
     "typescript": "5.9.3"
   },
@@ -14,6 +14,6 @@
     1
   ],
   "catalogVersion": "sha256:6c2f6f9ab94642073f5f073ade49ff1594f2100379f554095d4536561fbb9563",
-  "tgzSha256": "90a13394f599113a22707ccb3809b59a2e38688532ad4139455d733f0acb6841",
+  "tgzSha256": "a12d67b4c2087787a6bb44f54a1c44387749a1d321261740cd8b973b2a6d3c43",
   "verifierSha256": "9c1eccde5bc418a570a8de5fa0a7df3f3fdacb2fa7b5a2575b930f9269a86307"
 }

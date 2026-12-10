@@ -250,7 +250,11 @@ async function handlePopupMessage(message: {
 
     case 'getServerConfig': {
       const cfg = await getEffectiveConfig();
-      const stored = await chrome.storage.local.get([STORAGE_KEYS.serverUrl, STORAGE_KEYS.token]);
+      const stored = await chrome.storage.local.get([
+        STORAGE_KEYS.serverUrl,
+        STORAGE_KEYS.token,
+        STORAGE_KEYS.profileName,
+      ]);
       return {
         effectiveUrl: buildDisplayUrl(cfg),
         fromStorage: cfg.fromStorage,
@@ -261,6 +265,9 @@ async function handlePopupMessage(message: {
         storedToken: typeof stored[STORAGE_KEYS.token] === 'string'
           ? (stored[STORAGE_KEYS.token] as string)
           : '',
+        storedProfileName: typeof stored[STORAGE_KEYS.profileName] === 'string'
+          ? (stored[STORAGE_KEYS.profileName] as string)
+          : '',
         hasToken: cfg.token !== '',
         connectionId: cfg.connectionId,
         connected: wsClient?.isConnected() || false,
@@ -269,7 +276,9 @@ async function handlePopupMessage(message: {
     }
 
     case 'saveServerConfig': {
-      const { serverUrl, token, wireMode } = (payload || {}) as { serverUrl?: string; token?: string; wireMode?: string };
+      const { serverUrl, token, wireMode, profileName } = (payload || {}) as {
+        serverUrl?: string; token?: string; wireMode?: string; profileName?: string;
+      };
       if (typeof serverUrl === 'string') {
         const trimmed = serverUrl.trim();
         if (trimmed && parseWsUrl(trimmed) === null) {
@@ -283,6 +292,12 @@ async function handlePopupMessage(message: {
       if (wireMode === 'legacy' || wireMode === 'negotiated') {
         // Changing the wire is an explicit operator action; it also clears a BLOCKED state via reload().
         await setWireMode(wireMode);
+      }
+      if (typeof profileName === 'string') {
+        // INFRA-1726: this Chrome profile declares its own name; '' clears it.
+        const trimmed = profileName.trim().slice(0, 64);
+        if (trimmed) await chrome.storage.local.set({ [STORAGE_KEYS.profileName]: trimmed });
+        else await chrome.storage.local.remove(STORAGE_KEYS.profileName);
       }
       // Reconnect immediately so the new URL/token take effect.
       cancelPairing();

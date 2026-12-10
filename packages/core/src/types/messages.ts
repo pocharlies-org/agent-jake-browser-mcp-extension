@@ -106,6 +106,8 @@ export interface TabInfo {
   url: string;
   title: string;
   active: boolean;
+  /** Window the tab lives in (INFRA-1726; reported so the caller can name it). */
+  windowId?: number;
   connected: boolean;
 }
 
