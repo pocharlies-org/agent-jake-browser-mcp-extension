@@ -1,0 +1,56 @@
+# Publicación de la extensión (INFRA-1727).
+#
+# Al fusionar en el tronco, este job construye el zip y lo deja, con `latest.json`, en el almacén
+# versionado de OVH (bucket privado `agent-jake-pocharlies`, prefijo `extension/`). El servidor
+# agent-jake-browser lee de ahí y lo sirve por `/download`, que no cambia de contrato; el pod de
+# chrome lo baja de `/download` en su initContainer, así que la build nueva entra en el próximo
+# arranque del pod, no en uno en marcha.
+#
+# El número de build NO es el contador de commits: es max(último publicado, commits) + 1
+# (scripts/lib/next-build.mjs). Una extensión instalada compara ese número para actualizarse, y
+# publicar el contador (74) con la 255 servida habría dejado el zip nuevo sin que nadie lo pidiera.
+#
+# Solo push al tronco: las credenciales de escritura del prefijo no se exponen a pull requests.
+# `concurrency` serializa: dos merges seguidos no publican a la vez.
+name: publish
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-extension
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    if: github.ref == 'refs/heads/master'
+    runs-on: arc-k8s
+    timeout-minutes: 20
+    env:
+      S3_BUCKET: agent-jake-pocharlies
+      S3_ENDPOINT: https://s3.sbg.io.cloud.ovh.net
+      S3_REGION: sbg
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Vendored protocol artifact (hash + offline catalog digest)
+        run: npm run verify:protocol
+      - run: npm run typecheck
+      - run: npm run test:unit
+      - run: npm run build
+      - name: Publicar el zip y latest.json
+        # Subusuario S3 acotado a PutObject+GetObject sobre agent-jake-pocharlies/extension/*
+        # (nunca el compartido k8s-objectstore). Secretos del repo, los pone security.
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.S3_EXTENSION_CI_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.S3_EXTENSION_CI_SECRET_ACCESS_KEY }}
+        run: node scripts/publicar.mjs
