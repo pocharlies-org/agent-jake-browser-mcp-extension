@@ -70,8 +70,11 @@ es el almacén de la extensión. El pod de chrome la sigue bajando de `/download
 **El build es monótono, no el contador del repo** (`scripts/lib/next-build.mjs`, testeado en
 `tests/next-build.test.ts`): `max(último publicado, commits del tronco) + 1`. El último publicado se lee del propio
 almacén y, estando el almacén vacío, del `/download` del servidor. Si no se puede leer ninguno de los dos, el job
-**falla y no publica**. El orden de escritura es zip primero y `latest.json` al final, y el job rechaza publicar si la
-clave del build ya existe con otro `zipSha256`.
+**falla y no publica**. El orden de escritura es zip primero y `latest.json` al final, y el job verifica el zip
+re-descargándolo tras subirlo. El subusuario de CI está acotado a PutObject+GetObject sobre `extension/*` (sin
+ListBucket ni HeadObject), así que el job no comprueba antes si la clave ya existe: el build es estrictamente mayor
+que el del último `latest.json` y `concurrency` serializa el job. Sin ListBucket, OVH responde 403 (no 404) a la
+lectura de una clave inexistente: el job lo lee como almacén vacío.
 
 ## 8. Trampas
 

@@ -17,7 +17,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { zipSync } from 'fflate';
 
 import { nextBuild } from './lib/next-build.mjs';
@@ -72,7 +72,11 @@ function clienteS3() {
   };
 }
 
-const esAusente = (e) => e?.name === 'NoSuchKey' || e?.name === 'NotFound' || e?.$metadata?.httpStatusCode === 404;
+// OVH sin ListBucket responde 403, no 404, a un GetObject de clave inexistente (medido 11-12 con el
+// subusuario de lectura): vale como «no hay nada publicado». Un permiso roto de verdad no se cuela:
+// el GetObject de verificación tras subir el zip fallaría también con 403 y el job no publica.
+const esAusente = (e) =>
+  e?.name === 'NoSuchKey' || e?.name === 'NotFound' || e?.$metadata?.httpStatusCode === 404 || e?.$metadata?.httpStatusCode === 403;
 
 const entero = (v, que) => {
   if (!Number.isInteger(v) || v < 0) throw new Error(`${que} ilegible: ${JSON.stringify(v)}`);
@@ -122,18 +126,6 @@ export async function ultimoBuildPublicado(s3, bucket) {
   );
 }
 
-async function shaDelZipEnAlmacen(s3, bucket, clave) {
-  try {
-    const cabecera = await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: clave }));
-    if (cabecera.metadata?.zipsha256) return cabecera.metadata.zipsha256;
-    const objeto = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: clave }));
-    return sha256(Buffer.from(await objeto.Body.transformToByteArray()));
-  } catch (e) {
-    if (esAusente(e)) return null;
-    throw new Error(`no se pudo consultar s3://${bucket}/${clave}: ${e.message}`);
-  }
-}
-
 async function publicar({ dry, dist }) {
   for (const fichero of ['.env', '.env.local']) {
     if (existsSync(fichero)) throw new Error(`${fichero} en el repo: su nWS_TOKEN acabaría en el zip público; publica desde un checkout limpio`);
@@ -155,10 +147,9 @@ async function publicar({ dry, dist }) {
   const clave = zipKey(build);
   console.log(`publicar: último publicado ${ultimo.build} (${ultimo.fuente}), ${commits} commits → build ${build}, versión ${version}, zipSha256 ${zipSha256}`);
 
-  const existente = await shaDelZipEnAlmacen(s3, bucket, clave);
-  if (existente && existente !== zipSha256) {
-    throw new Error(`s3://${bucket}/${clave} ya existe con otro zip (${existente} ≠ ${zipSha256}): dos troncos no pueden publicar el mismo build`);
-  }
+  // Sin comprobar antes si la clave existe: el subusuario de CI solo tiene PutObject+GetObject
+  // sobre extension/* (ni ListBucket ni HeadObject). La clave nueva es build = max(publicado, commits)+1,
+  // estrictamente mayor que la del ultimo latest.json servido, y `concurrency` serializa el job.
   if (dry) {
     console.log(`dry-run: no se sube nada (build ${build}, sha ${sha})`);
     return { build, version, zipSha256 };

@@ -116,6 +116,18 @@ describe('latest.json ilegible o ausente: no se publica (INFRA-1727)', () => {
     expect(nextBuild(ultimo.build, 74)).toBe(256);
   });
 
+  it('403 del almacén (OVH sin ListBucket responde así a una clave inexistente) vale como vacío', async () => {
+    const denegado = {
+      send: async () => {
+        throw Object.assign(new Error('AccessDenied'), { name: 'AccessDenied', $metadata: { httpStatusCode: 403 } });
+      },
+    };
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ build: 255 }) }));
+    const ultimo = await ultimoBuildPublicado(denegado, 'agent-jake-pocharlies');
+    expect(ultimo.build).toBe(255);
+    expect(ultimo.fuente).toBe('https://browser-mcp.lan.e-dani.com/download/latest.json');
+  });
+
   it('un latest.json que no es JSON en el almacén aborta la publicación', async () => {
     const roto = { send: async () => ({ Body: { transformToString: async () => '{no es json' } }) };
     await expect(ultimoBuildPublicado(roto, 'b')).rejects.toThrow(/no es JSON válido/);
