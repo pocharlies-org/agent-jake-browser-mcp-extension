@@ -132,7 +132,7 @@ async function publicar({ dry, dist }) {
   }
   const { s3, bucket } = clienteS3();
   const commits = Number(git('rev-list', '--count', 'HEAD'));
-  const sha = git('rev-parse', '--short', '7', 'HEAD');
+  const sha = git('rev-parse', '--short=7', 'HEAD');
   const ultimo = await ultimoBuildPublicado(s3, bucket);
   const build = nextBuild(ultimo.build, commits);
 
