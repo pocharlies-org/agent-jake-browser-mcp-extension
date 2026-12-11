@@ -473,6 +473,7 @@ export class WebSocketClient {
             installationId: cfg.connectionId,
             profileEpoch: epoch,
             platform: describePlatform(),
+            profileName: cfg.profileName,
           })));
         } catch (error) {
           block(error instanceof ProtocolError ? error.code : 'invalid_message', 'could not send hello');

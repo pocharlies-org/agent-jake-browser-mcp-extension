@@ -43,6 +43,7 @@ const mockChrome = {
   },
   windows: {
     getAll: vi.fn().mockResolvedValue([{ id: 1, focused: true }]),
+    get: vi.fn(),
     create: vi.fn(),
   },
 };
@@ -450,5 +451,27 @@ describe('TabManager background-tab control', () => {
 
     expect(activated).toBeNull();
     expect(mockChrome.tabs.update).not.toHaveBeenCalled();
+  });
+
+  it('C1: createTab with a windowId opens in that window and reports it', async () => {
+    const manager = new TabManager();
+    mockChrome.windows.get = vi.fn().mockResolvedValue({ id: 42 });
+    mockChrome.tabs.create.mockResolvedValue({ id: 7, windowId: 42, url: 'https://x.test/', title: '', active: false });
+
+    const info = await manager.createTab('https://x.test/', false, false, 42);
+
+    expect(mockChrome.windows.get).toHaveBeenCalledWith(42);
+    expect(mockChrome.tabs.create).toHaveBeenCalledWith({ windowId: 42, url: 'https://x.test/', active: false });
+    expect(info.windowId).toBe(42);
+  });
+
+  it('C4: createTab with an unknown windowId fails before creating anything', async () => {
+    const manager = new TabManager();
+    mockChrome.windows.get = vi.fn().mockRejectedValue(new Error('No window with id 999.'));
+
+    await expect(manager.createTab('https://x.test/', false, false, 999)).rejects.toThrow();
+
+    expect(mockChrome.tabs.create).not.toHaveBeenCalled();
+    expect(mockChrome.windows.create).not.toHaveBeenCalled();
   });
 });

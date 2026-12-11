@@ -76,6 +76,8 @@ export interface ServerConfigInfo {
   source?: 'manual' | 'config.json' | 'build';
   storedServerUrl: string;
   storedToken: string;
+  /** Chrome profile name declared for this profile (INFRA-1726); '' when none. */
+  storedProfileName: string;
   hasToken: boolean;
   connectionId: string;
   connected: boolean;

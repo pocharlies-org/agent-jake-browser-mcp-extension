@@ -58,6 +58,8 @@ export const schemas = {
   browser_new_tab: z.object({
     url: z.string().url(),
     switchTo: z.boolean().optional().default(false),
+    /** INFRA-1726: id of an already-open window to put the tab in; absent = as before. */
+    windowId: z.number().int().positive().optional(),
   }),
 
   browser_switch_tab: z.object({

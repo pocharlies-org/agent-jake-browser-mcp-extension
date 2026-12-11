@@ -4,7 +4,7 @@ import { WebSocketClient } from '../../../src/background/ws-client';
 import type { IncomingMessage } from '../../../src/types/messages';
 
 vi.mock('@/config/runtime', () => ({
-  getEffectiveConfig: vi.fn(async () => ({ wireMode: 'negotiated', connectionId: 'inst-1', token: 'SECRET-TOKEN' })),
+  getEffectiveConfig: vi.fn(async () => ({ wireMode: 'negotiated', connectionId: 'inst-1', token: 'SECRET-TOKEN', profileName: 'CloudBlue' })),
   buildWsUrl: vi.fn(() => 'ws://127.0.0.1:18766/ws/harness?token=SECRET-TOKEN&connectionId=inst-1'),
   ensureProfileEpoch: vi.fn(async () => 'epoch-1'),
 }));
@@ -88,7 +88,7 @@ describe('negotiated wire — extension state machine', () => {
     expect(client.isConnected()).toBe(false);
     expect(client.getNegotiationStatus().state).toBe('NEGOTIATING');
     expect(sock().sent).toHaveLength(1);
-    expect(sock().sent[0]).toMatchObject({ type: 'hello', supportedProtocolVersions: [1], catalogVersion: CATALOG_VERSION, installationId: 'inst-1', profileEpoch: 'epoch-1', capabilities: [] });
+    expect(sock().sent[0]).toMatchObject({ type: 'hello', supportedProtocolVersions: [1], catalogVersion: CATALOG_VERSION, installationId: 'inst-1', profileEpoch: 'epoch-1', capabilities: [], profileName: 'CloudBlue' });
     expect(sock().sent[0]).not.toHaveProperty('house');
     await flush();
     expect(resolved).toBe(false);
