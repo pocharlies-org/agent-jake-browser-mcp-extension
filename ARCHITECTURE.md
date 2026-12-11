@@ -76,6 +76,12 @@ ListBucket ni HeadObject), así que el job no comprueba antes si la clave ya exi
 que el del último `latest.json` y `concurrency` serializa el job. Sin ListBucket, OVH responde 403 (no 404) a la
 lectura de una clave inexistente: el job lo lee como almacén vacío.
 
+**Ancla medida (11-12-2026).** La primera publicación canónica — run 48839081433, commit `54fbf9c` — publicó la build
+**256** (`2.4.0.256`) partiendo de la 255 servida por el camino viejo: la regla de arriba funcionó como se diseñó (255
+publicado > contador del tronco → 256, no 74). Medido en vivo tras el despliegue (INFRA-1727 pieza 3): el
+`latest.json` que sirve el servidor lleva `sha 54fbf9c` = el commit del run, el zip del bucket casa con su
+`zipSha256`, y lo servido por `/download` es ese zip con el `config.json` del servidor inyectado.
+
 ## 8. Trampas
 
 - Forks (`jibanez-staticduo/*`) ≠ canónico (`pocharlies-org/*`).
