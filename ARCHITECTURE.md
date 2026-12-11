@@ -51,10 +51,38 @@ ninguno crece ni aparece uno nuevo.
 
 ## 7. CI/CD
 
-`.github/workflows/ci.yml` en runners **`arc-k8s`**. Sin publicación de paquetes ni despliegue desde aquí.
+`.github/workflows/ci.yml` (verifica) y `.github/workflows/publish.yml` (publica) en runners **`arc-k8s`**. Sin
+despliegue ni imagen desde aquí.
+
+**Cómo se publica la extensión (INFRA-1727).** Al fusionar en `master`, `publish.yml` construye el zip de `dist/`
+(el `outDir` real de vite es el `dist/` de la raíz, no `packages/core/dist`) y deja dos objetos en el almacén
+versionado — bucket privado de OVH `agent-jake-pocharlies`, región `sbg`, path-style, prefijo `extension/`:
+
+- `extension/builds/<build>/agent-jake-browser-extension.zip` — inmutable por build, sin `config.json` (el servidor
+  inyecta el suyo al servir), con `manifest.json` estampado a `<version del package>.<build>`.
+- `extension/latest.json` — el puntero: `version`, `build`, `sha` (commit git corto), `publishedAt` y `zipSha256`.
+  Los cuatro primeros son el contrato que valida `published-extension.ts` del servidor; `zipSha256` es aditivo.
+
+**De qué vive el servidor.** `agent-jake-browser-mcp-server` lee `latest.json` del almacén y sirve por `/download` el
+zip de ese `build` (INFRA-1727 pieza 2). El PVC `/data/extension` del pod queda solo para los tokens de pareo: ya no
+es el almacén de la extensión. El pod de chrome la sigue bajando de `/download` en su `initContainer`.
+
+**El build es monótono, no el contador del repo** (`scripts/lib/next-build.mjs`, testeado en
+`tests/next-build.test.ts`): `max(último publicado, commits del tronco) + 1`. El último publicado se lee del propio
+almacén y, estando el almacén vacío, del `/download` del servidor. Si no se puede leer ninguno de los dos, el job
+**falla y no publica**. El orden de escritura es zip primero y `latest.json` al final, y el job verifica el zip
+re-descargándolo tras subirlo. El subusuario de CI está acotado a PutObject+GetObject sobre `extension/*` (sin
+ListBucket ni HeadObject), así que el job no comprueba antes si la clave ya existe: el build es estrictamente mayor
+que el del último `latest.json` y `concurrency` serializa el job. Sin ListBucket, OVH responde 403 (no 404) a la
+lectura de una clave inexistente: el job lo lee como almacén vacío.
 
 ## 8. Trampas
 
 - Forks (`jibanez-staticduo/*`) ≠ canónico (`pocharlies-org/*`).
 - `ajb.connectionId` ya guardado se lee como `installationId` (pista, nunca autoridad).
 - Un service worker MV3 pierde globales: nunca persistir READY como verdad.
+- **Publicar ≠ todos los navegadores actualizados** (INFRA-1727). El 11-12 estaba servida la build **255** (del repo
+  del que venía esto) y el contador por commits de este tronco iba por **74**: una extensión instalada compara el
+  número de build, así que publicar 74 habría dejado el zip nuevo servido y a las instaladas sin actualizarse. De ahí
+  la regla de §7. Y el pod de chrome recoge el zip solo al arrancar (`initContainer`): la build nueva llega a las
+  sesiones creadas después del reinicio del pod, no a las vivas.
