@@ -13,6 +13,7 @@ import {
   buildSelector,
   findElement,
   getElementCenter,
+  querySelectorDeep,
   scrollIntoView,
   isElementVisible,
   isElementClickable,
@@ -353,7 +354,7 @@ async function handleGetAttribute(
  */
 async function handleIsVisible(payload: { selector: string }): Promise<boolean> {
   try {
-    const element = document.querySelector(payload.selector);
+    const element = querySelectorDeep(payload.selector);
     if (!element) {
       return false;
     }
