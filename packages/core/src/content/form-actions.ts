@@ -2,7 +2,7 @@
  * Content-script side of browser_drop and browser_fill_form.
  * Runs in the frame the ref belongs to, so both work inside iframes as well.
  */
-import { findElement } from './selector';
+import { findElement, querySelectorDeep } from './selector';
 
 export interface DropFile {
   name: string;
@@ -124,7 +124,7 @@ export async function handleFieldLength(payload: { selector: string }): Promise<
 
 /** Length-only existence probe for a field (browser_fill_secret verification): never the value. */
 export async function handleGetFieldLength(payload: { selector: string }): Promise<{ exists: boolean; length?: number }> {
-  const el = document.querySelector(payload.selector);
+  const el = querySelectorDeep(payload.selector);
   if (!(el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement)) return { exists: false };
   return { exists: true, length: el.value.length };
 }

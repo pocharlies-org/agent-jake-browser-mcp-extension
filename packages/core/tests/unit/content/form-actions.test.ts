@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findElement } from '@/content/selector';
 import { handleFillField } from '@/content/form-actions';
 
-vi.mock('@/content/selector', () => ({ findElement: vi.fn() }));
+vi.mock('@/content/selector', () => ({ findElement: vi.fn(), querySelectorDeep: vi.fn() }));
 
 class FakeElement {
   focus = vi.fn();

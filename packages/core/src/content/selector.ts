@@ -257,6 +257,26 @@ function escapeSelector(str: string): string {
 }
 
 /**
+ * querySelector that pierces OPEN shadow roots (INFRA-1751): Home Assistant's login
+ * keeps its inputs inside one and document.querySelector never sees them. The light
+ * DOM is searched first, so every selector that matched before keeps its first match;
+ * then each shadow root is searched in document order, recursively. Closed roots are
+ * unreadable by any script — nothing to do there.
+ */
+export function querySelectorDeep(selector: string, root: ParentNode = document): Element | null {
+  const direct = root.querySelector(selector);
+  if (direct) return direct;
+
+  for (const el of Array.from(root.querySelectorAll('*'))) {
+    if (!el.shadowRoot) continue;
+    const found = querySelectorDeep(selector, el.shadowRoot);
+    if (found) return found;
+  }
+
+  return null;
+}
+
+/**
  * Find an element using a selector with retry.
  */
 export async function findElement(
@@ -271,7 +291,7 @@ export async function findElement(
   const startTime = Date.now();
 
   while (Date.now() - startTime < timeout) {
-    const element = document.querySelector(selector);
+    const element = querySelectorDeep(selector);
 
     if (element) {
       if (visible && !isElementVisible(element)) {
@@ -325,13 +345,21 @@ export function isElementClickable(element: Element): boolean {
   const centerX = rect.left + rect.width / 2;
   const centerY = rect.top + rect.height / 2;
 
-  const topElement = document.elementFromPoint(centerX, centerY);
-
-  if (!topElement) {
-    return false;
+  // elementFromPoint retargets to the shadow host, so a click that really lands on an
+  // element inside a shadow root would look "covered by another element" without this.
+  // Each step is checked: the target may be the hit element or an ancestor of it, in
+  // the light DOM (a host whose shadow content took the point) or inside one shadow tree.
+  let topElement = document.elementFromPoint(centerX, centerY);
+  while (topElement) {
+    if (element === topElement || element.contains(topElement)) {
+      return true;
+    }
+    const inner = topElement.shadowRoot?.elementFromPoint(centerX, centerY);
+    if (!inner || inner === topElement) break;
+    topElement = inner;
   }
 
-  return element === topElement || element.contains(topElement);
+  return false;
 }
 
 /**
