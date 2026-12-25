@@ -86,6 +86,9 @@ publicado > contador del tronco → 256, no 74). Medido en vivo tras el desplieg
 
 - Forks (`jibanez-staticduo/*`) ≠ canónico (`pocharlies-org/*`).
 - `ajb.connectionId` ya guardado se lee como `installationId` (pista, nunca autoridad).
+- El token nunca va en la URL del WebSocket (INFRA-1931): va en `Sec-WebSocket-Protocol` (`ajb` +
+  `ajb.token.<base64url>`). Un servidor que no conteste `ajb` hace fallar la conexión en Chrome: el servidor se despliega
+  antes que la extensión.
 - Un service worker MV3 pierde globales: nunca persistir READY como verdad.
 - **Publicar ≠ todos los navegadores actualizados** (INFRA-1727). El 11-12 estaba servida la build **255** (del repo
   del que venía esto) y el contador por commits de este tronco iba por **74**: una extensión instalada compara el

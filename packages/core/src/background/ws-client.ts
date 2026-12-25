@@ -5,7 +5,7 @@
 
 import { CONFIG } from '@/types/config';
 import { log } from '@/utils/logger';
-import { buildWsUrl, ensureProfileEpoch, getEffectiveConfig, type RuntimeServerConfig } from '@/config/runtime';
+import { buildWsProtocols, buildWsUrl, ensureProfileEpoch, getEffectiveConfig, type RuntimeServerConfig } from '@/config/runtime';
 import { logConnection, logError } from './activity-log';
 import type { IncomingMessage, OutgoingMessage } from '@/types/messages';
 import {
@@ -86,8 +86,8 @@ export class WebSocketClient {
    * Connect to the browser-mcp WebSocket server.
    *
    * The endpoint comes from the runtime config (chrome.storage overrides
-   * win over build-time defaults) and the handshake query always carries
-   * `connectionId`, plus `token` when one is available.
+   * win over build-time defaults); the handshake query carries `connectionId`
+   * and the token, when there is one, travels as a subprotocol.
    */
   async connect(): Promise<void> {
     log.info(`[WS] connect() called, current state: ${this.socket?.readyState ?? 'no socket'}, attempts: ${this.reconnectAttempts}`);
@@ -122,7 +122,7 @@ export class WebSocketClient {
         this.effectiveUrl = url;
         log.info(`Connecting to ${url}`);
 
-        this.socket = new WebSocket(url);
+        this.socket = new WebSocket(url, buildWsProtocols(cfg));
         const socket = this.socket;
 
         this.socket.onopen = () => {
@@ -408,7 +408,7 @@ export class WebSocketClient {
     this.negotiated = null;
     const url = buildWsUrl(cfg);
     this.effectiveUrl = url;
-    // Never log the handshake query: it carries the token.
+    // Log the endpoint without its handshake query.
     log.info(`Connecting (negotiated) to ${sanitizeEndpoint(url)}`);
 
     let epoch: string;
@@ -432,7 +432,7 @@ export class WebSocketClient {
       };
       let socket: WebSocket;
       try {
-        socket = new WebSocket(url);
+        socket = new WebSocket(url, buildWsProtocols(cfg));
       } catch (error) {
         this.isConnecting = false;
         this.state = 'RETRY_WAIT';

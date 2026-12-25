@@ -267,16 +267,18 @@ describe('ensureConnectionId', () => {
 });
 
 describe('buildWsUrl / httpOrigin', () => {
-  it('adds token and connectionId query params, URL-encoded', async () => {
-    const { getEffectiveConfig, buildWsUrl, STORAGE_KEYS } = await loadRuntime();
+  it('INFRA-1931: the token travels as a subprotocol, never in the URL', async () => {
+    const { getEffectiveConfig, buildWsUrl, buildWsProtocols, STORAGE_KEYS } = await loadRuntime();
     store[STORAGE_KEYS.serverUrl] = 'wss://agent-browser.staticduo.com';
     store[STORAGE_KEYS.token] = 'a&b=c';
     store[STORAGE_KEYS.connectionId] = 'cid-123';
     const cfg = await getEffectiveConfig();
     const url = buildWsUrl(cfg);
     expect(url.startsWith('wss://agent-browser.staticduo.com?')).toBe(true);
-    expect(url).toContain('token=a%26b%3Dc');
+    expect(url).not.toContain('token');
     expect(url).toContain('connectionId=cid-123');
+    expect(buildWsProtocols(cfg)).toEqual(['ajb', `ajb.token.${Buffer.from('a&b=c').toString('base64url')}`]);
+    expect(buildWsProtocols({ ...cfg, token: '' })).toEqual([]);
   });
 
   it('INFRA-1726: the declared Chrome profile travels as the handshake label', async () => {

@@ -149,6 +149,7 @@ describe('the outgoing log of the legacy wire', () => {
     vi.doMock('@/config/runtime', () => ({
       getEffectiveConfig: vi.fn(async () => ({})),
       buildWsUrl: vi.fn(() => 'ws://127.0.0.1:8765/?connectionId=log-test'),
+      buildWsProtocols: vi.fn(() => []),
     }));
     vi.doMock('../../../src/background/activity-log', () => ({ logConnection: vi.fn(), logError: vi.fn() }));
     vi.stubGlobal('WebSocket', FakeSocket);
