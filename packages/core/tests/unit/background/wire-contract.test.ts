@@ -5,6 +5,7 @@ import type { IncomingMessage } from '../../../src/types/messages';
 vi.mock('@/config/runtime', () => ({
   getEffectiveConfig: vi.fn(async () => ({})),
   buildWsUrl: vi.fn(() => 'ws://127.0.0.1:8765/?connectionId=wire-test'),
+  buildWsProtocols: vi.fn(() => []),
 }));
 vi.mock('@/utils/logger', () => ({ log: { info: vi.fn(), debug: vi.fn(), error: vi.fn() } }));
 vi.mock('../../../src/background/activity-log', () => ({ logConnection: vi.fn(), logError: vi.fn() }));

@@ -6,6 +6,7 @@ import type { IncomingMessage } from '../../../src/types/messages';
 vi.mock('@/config/runtime', () => ({
   getEffectiveConfig: vi.fn(async () => ({ wireMode: 'negotiated', connectionId: 'inst-1', token: 'SECRET-TOKEN', profileName: 'CloudBlue' })),
   buildWsUrl: vi.fn(() => 'ws://127.0.0.1:18766/ws/harness?token=SECRET-TOKEN&connectionId=inst-1'),
+  buildWsProtocols: vi.fn(() => []),
   ensureProfileEpoch: vi.fn(async () => 'epoch-1'),
 }));
 vi.mock('@/utils/logger', () => ({ log: { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() } }));
@@ -166,7 +167,7 @@ describe('negotiated wire — extension state machine', () => {
     sock().open();
     sock().receive({ type: 'hello_reject', error: { code: 'protocol_version_mismatch', message: 'x' } });
     await first;
-    expect(Object.keys(runtime).sort()).toEqual(['buildWsUrl', 'ensureProfileEpoch', 'getEffectiveConfig']);
+    expect(Object.keys(runtime).sort()).toEqual(['buildWsProtocols', 'buildWsUrl', 'ensureProfileEpoch', 'getEffectiveConfig']);
   });
 
   it('closing before OPEN/ack settles the connect once and goes to RETRY_WAIT (transient, auth unconfirmed)', async () => {

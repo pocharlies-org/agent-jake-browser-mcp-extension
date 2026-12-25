@@ -17,6 +17,7 @@ let port = 0;
 vi.mock('@/config/runtime', () => ({
   getEffectiveConfig: vi.fn(async () => ({ wireMode: 'negotiated', connectionId: 'inst-1' })),
   buildWsUrl: vi.fn(() => `ws://127.0.0.1:${port}/ws/harness`),
+  buildWsProtocols: vi.fn(() => []),
   ensureProfileEpoch: vi.fn(async () => 'epoch-1'),
 }));
 vi.mock('@/utils/logger', () => ({ log: { info: vi.fn(), debug: vi.fn(), error: vi.fn(), warn: vi.fn() } }));

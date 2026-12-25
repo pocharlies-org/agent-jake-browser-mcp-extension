@@ -283,16 +283,25 @@ export async function ensureProfileEpoch(): Promise<string> {
 
 /**
  * WebSocket endpoint for a config: scheme://host[:port]/path with the
- * handshake query `token` (when set) and `connectionId`, URL-encoded.
+ * handshake query `connectionId` and `label`, URL-encoded. The token never goes here.
  */
 export function buildWsUrl(cfg: RuntimeServerConfig): string {
   const defaultPort = cfg.secure ? 443 : 80;
   const portSuffix = cfg.port === defaultPort ? '' : `:${cfg.port}`;
   const params = new URLSearchParams();
-  if (cfg.token) params.set('token', cfg.token);
   params.set('connectionId', cfg.connectionId);
   if (cfg.profileName) params.set('label', cfg.profileName);
   return `${cfg.scheme}://${cfg.hostname}${portSuffix}${cfg.path}?${params.toString()}`;
+}
+
+/**
+ * Subprotocols that carry the token, since a browser cannot set headers on a WebSocket:
+ * `ajb` (the one the server answers) plus `ajb.token.<base64url(token)>`.
+ */
+export function buildWsProtocols(cfg: RuntimeServerConfig): string[] {
+  if (!cfg.token) return [];
+  const encoded = btoa(cfg.token).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return ['ajb', `ajb.token.${encoded}`];
 }
 
 /** Endpoint without the handshake query, for display in the popup. */
